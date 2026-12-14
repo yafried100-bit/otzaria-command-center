@@ -1,0 +1,45 @@
+name: Sync snapshot
+
+# Reads public GitHub data of the Otzaria organization and publishes it
+# as one JSON file on the "data" branch of this repository.
+# It only reads. The only thing it writes is that file, in this repository.
+
+on:
+  schedule:
+    - cron: "17,47 * * * *"   # every 30 minutes
+  workflow_dispatch:
+
+permissions:
+  contents: write   # needed only to push snapshot.json to the data branch of THIS repository
+
+concurrency:
+  group: sync-snapshot
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Read GitHub data (GET requests only)
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python3 sync/fetch_snapshot.py "${{ github.repository_owner }}" out/snapshot.json --days 120
+
+      - name: Publish snapshot to the data branch
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cd out
+          git init -q -b data
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add snapshot.json
+          git commit -qm "snapshot $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          git push -qf "https://x-access-token:${GITHUB_TOKEN}@github.com/${{ github.repository }}.git" data
