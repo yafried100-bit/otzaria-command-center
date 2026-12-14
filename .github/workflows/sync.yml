@@ -30,7 +30,8 @@ jobs:
       - name: Read GitHub data (GET requests only)
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: python3 sync/fetch_snapshot.py "${{ github.repository_owner }}" out/snapshot.json --days 120
+          ORG: Otzaria   # the organization to read
+        run: python3 sync/fetch_snapshot.py "$ORG" out/snapshot.json --days 120
 
       - name: Publish snapshot to the data branch
         env:
